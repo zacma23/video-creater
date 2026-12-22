@@ -1,0 +1,6 @@
+{
+  "name": "Zacma AI Video Studio",
+  "description": "AI-powered video regeneration, scripting, narration, copyright compliance, and social export platform by Zacma Technology Group.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

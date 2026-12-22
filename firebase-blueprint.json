@@ -1,0 +1,274 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Account profile, role, plan tier, AI credit balance, and storage counters for Zacma AI Video Studio users.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 254 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "role": { "type": "string", "enum": ["user", "admin"] },
+        "plan": { "type": "string", "enum": ["free", "starter", "pro", "business"] },
+        "credits": { "type": "number" },
+        "storageUsedBytes": { "type": "number" },
+        "videosUploaded": { "type": "number" },
+        "videosGenerated": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "role", "plan", "credits", "storageUsedBytes", "videosUploaded", "videosGenerated", "createdAt", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted administrator marker document keyed by Firebase UID.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 254 },
+        "grantedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "grantedAt"]
+    },
+    "VideoProject": {
+      "title": "VideoProject",
+      "description": "Source video metadata, AI analysis summary, script, storyboard, customization, compliance state, and rendered output metadata.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "status": { "type": "string", "enum": ["draft", "uploaded", "analyzing", "analyzed", "regenerating", "completed", "failed"] },
+        "rightsConfirmed": { "type": "boolean" },
+        "complianceStatus": { "type": "string", "enum": ["pending", "review_needed", "cleared"] },
+        "style": { "type": "string", "enum": ["Cinematic", "Corporate", "Documentary", "Educational", "Promotional", "Social Media"] },
+        "aspectRatio": { "type": "string", "enum": ["9:16", "16:9", "1:1"] },
+        "targetDuration": { "type": "number" },
+        "language": { "type": "string", "maxLength": 40 },
+        "voiceGender": { "type": "string", "enum": ["female", "male"] },
+        "voiceAccent": { "type": "string", "maxLength": 60 },
+        "voiceName": { "type": "string", "maxLength": 40 },
+        "speakingSpeed": { "type": "number" },
+        "musicTrack": { "type": "string", "maxLength": 80 },
+        "subtitleStyle": { "type": "string", "maxLength": 60 },
+        "animationIntensity": { "type": "string", "enum": ["subtle", "balanced", "dynamic"] },
+        "transitionStyle": { "type": "string", "enum": ["crossfade", "cut", "slide", "zoom"] },
+        "creativePrompt": { "type": "string", "maxLength": 1200 },
+        "brandPrimaryColor": { "type": "string", "maxLength": 20 },
+        "brandAccentColor": { "type": "string", "maxLength": 20 },
+        "brandLogoPath": { "type": "string", "maxLength": 300 },
+        "sourceFileName": { "type": "string", "maxLength": 255 },
+        "sourceFileSize": { "type": "number" },
+        "sourceDuration": { "type": "number" },
+        "sourceWidth": { "type": "number" },
+        "sourceHeight": { "type": "number" },
+        "sourceMimeType": { "type": "string", "maxLength": 80 },
+        "sourceAssetId": { "type": "string", "maxLength": 128 },
+        "thumbnailUrl": { "type": "string", "maxLength": 600 },
+        "outputUrl": { "type": "string", "maxLength": 600 },
+        "outputSrtUrl": { "type": "string", "maxLength": 600 },
+        "outputFileSize": { "type": "number" },
+        "outputWidth": { "type": "number" },
+        "outputHeight": { "type": "number" },
+        "outputDuration": { "type": "number" },
+        "errorMessage": { "type": "string", "maxLength": 500 },
+        "topic": { "type": "string", "maxLength": 200 },
+        "summary": { "type": "string", "maxLength": 2000 },
+        "transcript": { "type": "string", "maxLength": 8000 },
+        "rewrittenScript": { "type": "string", "maxLength": 6000 },
+        "creativeConcept": { "type": "string", "maxLength": 2000 },
+        "socialTitle": { "type": "string", "maxLength": 200 },
+        "socialCaption": { "type": "string", "maxLength": 2000 },
+        "hashtags": { "type": "array" },
+        "detectedObjects": { "type": "array" },
+        "copyrightFlags": { "type": "array" },
+        "storyboard": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "title", "status", "rightsConfirmed", "complianceStatus", "style", "aspectRatio", "targetDuration", "language", "createdAt", "updatedAt"]
+    },
+    "ProjectAsset": {
+      "title": "ProjectAsset",
+      "description": "Source and licensing record for every visual, audio, music, voiceover, or brand logo asset used in a project.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "assetType": { "type": "string", "enum": ["source_video", "ai_visual", "stock_visual", "uploaded_visual", "voiceover", "music", "logo", "subtitle", "thumbnail"] },
+        "label": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "source": { "type": "string", "maxLength": 240 },
+        "licenseType": { "type": "string", "maxLength": 120 },
+        "verified": { "type": "boolean" },
+        "attribution": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "projectId", "ownerId", "assetType", "label", "source", "licenseType", "verified", "createdAt"]
+    },
+    "ComplianceReport": {
+      "title": "ComplianceReport",
+      "description": "Copyright compliance review flag or user content report.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "category": { "type": "string", "enum": ["music", "visual", "voice_rights", "source_ownership", "content_report"] },
+        "severity": { "type": "string", "enum": ["low", "medium", "high"] },
+        "status": { "type": "string", "enum": ["open", "reviewed", "resolved"] },
+        "notes": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "resolution": { "type": "string", "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "projectId", "category", "severity", "status", "notes", "createdAt", "updatedAt"]
+    },
+    "ProcessingJob": {
+      "title": "ProcessingJob",
+      "description": "Background processing job tracking analysis, voiceover, and FFmpeg video rendering tasks.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "jobType": { "type": "string", "enum": ["analyze", "regenerate", "render", "voiceover"] },
+        "status": { "type": "string", "enum": ["queued", "running", "completed", "failed"] },
+        "stage": { "type": "string", "maxLength": 120 },
+        "progress": { "type": "number" },
+        "errorMessage": { "type": "string", "maxLength": 500 },
+        "attempts": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "projectId", "jobType", "status", "stage", "progress", "attempts", "createdAt", "updatedAt"]
+    },
+    "DownloadLog": {
+      "title": "DownloadLog",
+      "description": "History of exported videos, subtitles, and thumbnails downloaded by the user.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectTitle": { "type": "string", "maxLength": 160 },
+        "assetFormat": { "type": "string", "enum": ["mp4_tiktok", "mp4_reels", "mp4_shorts", "mp4_facebook", "mp4_landscape", "mp4_square", "srt", "thumbnail"] },
+        "fileName": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "projectId", "projectTitle", "assetFormat", "fileName", "createdAt"]
+    },
+    "PlanConfig": {
+      "title": "PlanConfig",
+      "description": "Admin-configurable subscription plan pricing and credit allocations.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "enum": ["free", "starter", "pro", "business"] },
+        "name": { "type": "string", "maxLength": 40 },
+        "tagline": { "type": "string", "maxLength": 120 },
+        "monthlyPrice": { "type": "number" },
+        "monthlyCredits": { "type": "number" },
+        "maxFileSizeMb": { "type": "number" },
+        "exportQuality": { "type": "string", "maxLength": 40 },
+        "watermark": { "type": "boolean" },
+        "priorityProcessing": { "type": "boolean" },
+        "teamSeats": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "tagline", "monthlyPrice", "monthlyCredits", "maxFileSizeMb", "exportQuality", "watermark", "priorityProcessing", "teamSeats", "updatedAt"]
+    },
+    "ProviderConfig": {
+      "title": "ProviderConfig",
+      "description": "Admin registry of modular AI and storage providers (no API keys stored in Firestore).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "category": { "type": "string", "enum": ["video_analysis", "transcription", "scripting", "voiceover", "visuals", "rendering", "storage"] },
+        "providerName": { "type": "string", "maxLength": 80 },
+        "modelLabel": { "type": "string", "maxLength": 100 },
+        "enabled": { "type": "boolean" },
+        "envVarName": { "type": "string", "maxLength": 80 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "category", "providerName", "modelLabel", "enabled", "envVarName", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable operational and administrative audit trail.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorEmail": { "type": "string", "maxLength": 254 },
+        "action": { "type": "string", "maxLength": 120 },
+        "target": { "type": "string", "maxLength": 160 },
+        "level": { "type": "string", "enum": ["info", "warning", "error"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "actorId", "actorEmail", "action", "target", "level", "createdAt"]
+    },
+    "PaymentRecord": {
+      "title": "PaymentRecord",
+      "description": "Subscription invoices and credit allocation records.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "plan": { "type": "string", "enum": ["free", "starter", "pro", "business"] },
+        "amountUsd": { "type": "number" },
+        "creditsGranted": { "type": "number" },
+        "status": { "type": "string", "enum": ["paid", "pending", "refunded"] },
+        "reference": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "plan", "amountUsd", "creditsGranted", "status", "reference", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account profiles and subscription metadata."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Trusted administrator UID allowlist."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/VideoProject" },
+      "description": "User video regeneration projects and AI outputs."
+    },
+    "/projects/{projectId}/assets/{assetId}": {
+      "schema": { "$ref": "#/entities/ProjectAsset" },
+      "description": "Per-project asset source and licensing ledger."
+    },
+    "/complianceReports/{reportId}": {
+      "schema": { "$ref": "#/entities/ComplianceReport" },
+      "description": "Copyright compliance reviews and content reports."
+    },
+    "/processingJobs/{jobId}": {
+      "schema": { "$ref": "#/entities/ProcessingJob" },
+      "description": "Async video analysis, narration, and rendering job queue records."
+    },
+    "/downloadLogs/{logId}": {
+      "schema": { "$ref": "#/entities/DownloadLog" },
+      "description": "User export and download history."
+    },
+    "/planConfigs/{planId}": {
+      "schema": { "$ref": "#/entities/PlanConfig" },
+      "description": "Admin-managed subscription tiers and credit limits."
+    },
+    "/providerConfigs/{providerId}": {
+      "schema": { "$ref": "#/entities/ProviderConfig" },
+      "description": "Admin-managed AI provider settings (metadata only, no secrets)."
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Operational and admin audit log entries."
+    },
+    "/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/PaymentRecord" },
+      "description": "Subscription invoices and credit allocation records."
+    }
+  }
+}

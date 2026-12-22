@@ -1,0 +1,514 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'zekimuluken@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOptString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isOptNumber(data, key, minVal, maxVal) {
+      return !(key in data) || (data[key] is number && data[key] >= minVal && data[key] <= maxVal);
+    }
+
+    function isOptList(data, key, maxLen) {
+      return !(key in data) || (
+        data[key] is list &&
+        data[key].size() <= maxLen &&
+        (data[key].size() == 0 || data[key][0] is string || data[key][0] is map)
+      );
+    }
+
+    // Entity validators (blueprint-synced)
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'role', 'plan', 'credits', 'storageUsedBytes', 'videosUploaded', 'videosGenerated', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'role', 'plan', 'credits', 'storageUsedBytes', 'videosUploaded', 'videosGenerated', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 254 &&
+        isOptString(data, 'photoURL', 500) &&
+        data.role in ['user', 'admin'] &&
+        data.plan in ['free', 'starter', 'pro', 'business'] &&
+        data.credits is number && data.credits >= 0 && data.credits <= 1000000 &&
+        data.storageUsedBytes is number && data.storageUsedBytes >= 0 && data.storageUsedBytes <= 1099511627776 &&
+        data.videosUploaded is number && data.videosUploaded >= 0 && data.videosUploaded <= 1000000 &&
+        data.videosGenerated is number && data.videosGenerated >= 0 && data.videosGenerated <= 1000000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['uid', 'email', 'grantedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'grantedAt']) &&
+        isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 254 &&
+        data.grantedAt is timestamp;
+    }
+
+    function isValidProject(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'title', 'status', 'rightsConfirmed', 'complianceStatus', 'style', 'aspectRatio', 'targetDuration', 'language', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id', 'ownerId', 'title', 'status', 'rightsConfirmed', 'complianceStatus',
+          'style', 'aspectRatio', 'targetDuration', 'language',
+          'voiceGender', 'voiceAccent', 'voiceName', 'speakingSpeed',
+          'musicTrack', 'subtitleStyle', 'animationIntensity', 'transitionStyle',
+          'creativePrompt', 'brandPrimaryColor', 'brandAccentColor', 'brandLogoPath',
+          'sourceFileName', 'sourceFileSize', 'sourceDuration', 'sourceWidth', 'sourceHeight',
+          'sourceMimeType', 'sourceAssetId', 'thumbnailUrl', 'outputUrl', 'outputSrtUrl',
+          'outputFileSize', 'outputWidth', 'outputHeight', 'outputDuration',
+          'errorMessage', 'topic', 'summary', 'transcript', 'rewrittenScript',
+          'creativeConcept', 'socialTitle', 'socialCaption',
+          'hashtags', 'detectedObjects', 'copyrightFlags', 'storyboard',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.ownerId) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.status in ['draft', 'uploaded', 'analyzing', 'analyzed', 'regenerating', 'completed', 'failed'] &&
+        data.rightsConfirmed is bool &&
+        data.complianceStatus in ['pending', 'review_needed', 'cleared'] &&
+        data.style in ['Cinematic', 'Corporate', 'Documentary', 'Educational', 'Promotional', 'Social Media'] &&
+        data.aspectRatio in ['9:16', '16:9', '1:1'] &&
+        data.targetDuration is number && data.targetDuration >= 5 && data.targetDuration <= 300 &&
+        data.language is string && data.language.size() >= 1 && data.language.size() <= 40 &&
+        (!('voiceGender' in data) || data.voiceGender in ['female', 'male']) &&
+        isOptString(data, 'voiceAccent', 60) &&
+        isOptString(data, 'voiceName', 40) &&
+        isOptNumber(data, 'speakingSpeed', 0.5, 2.0) &&
+        isOptString(data, 'musicTrack', 80) &&
+        isOptString(data, 'subtitleStyle', 60) &&
+        (!('animationIntensity' in data) || data.animationIntensity in ['subtle', 'balanced', 'dynamic']) &&
+        (!('transitionStyle' in data) || data.transitionStyle in ['crossfade', 'cut', 'slide', 'zoom']) &&
+        isOptString(data, 'creativePrompt', 1200) &&
+        isOptString(data, 'brandPrimaryColor', 20) &&
+        isOptString(data, 'brandAccentColor', 20) &&
+        isOptString(data, 'brandLogoPath', 300) &&
+        isOptString(data, 'sourceFileName', 255) &&
+        isOptNumber(data, 'sourceFileSize', 0, 10737418240) &&
+        isOptNumber(data, 'sourceDuration', 0, 14400) &&
+        isOptNumber(data, 'sourceWidth', 0, 16384) &&
+        isOptNumber(data, 'sourceHeight', 0, 16384) &&
+        isOptString(data, 'sourceMimeType', 80) &&
+        isOptString(data, 'sourceAssetId', 128) &&
+        isOptString(data, 'thumbnailUrl', 600) &&
+        isOptString(data, 'outputUrl', 600) &&
+        isOptString(data, 'outputSrtUrl', 600) &&
+        isOptNumber(data, 'outputFileSize', 0, 10737418240) &&
+        isOptNumber(data, 'outputWidth', 0, 16384) &&
+        isOptNumber(data, 'outputHeight', 0, 16384) &&
+        isOptNumber(data, 'outputDuration', 0, 14400) &&
+        isOptString(data, 'errorMessage', 500) &&
+        isOptString(data, 'topic', 200) &&
+        isOptString(data, 'summary', 2000) &&
+        isOptString(data, 'transcript', 8000) &&
+        isOptString(data, 'rewrittenScript', 6000) &&
+        isOptString(data, 'creativeConcept', 2000) &&
+        isOptString(data, 'socialTitle', 200) &&
+        isOptString(data, 'socialCaption', 2000) &&
+        isOptList(data, 'hashtags', 30) &&
+        isOptList(data, 'detectedObjects', 40) &&
+        isOptList(data, 'copyrightFlags', 30) &&
+        isOptList(data, 'storyboard', 24) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidProjectAsset(data) {
+      return data.keys().hasAll(['id', 'projectId', 'ownerId', 'assetType', 'label', 'source', 'licenseType', 'verified', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'projectId', 'ownerId', 'assetType', 'label', 'source', 'licenseType', 'verified', 'attribution', 'createdAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.projectId) &&
+        isValidId(data.ownerId) &&
+        data.assetType in ['source_video', 'ai_visual', 'stock_visual', 'uploaded_visual', 'voiceover', 'music', 'logo', 'subtitle', 'thumbnail'] &&
+        data.label is string && data.label.size() >= 1 && data.label.size() <= 160 &&
+        data.source is string && data.source.size() >= 1 && data.source.size() <= 240 &&
+        data.licenseType is string && data.licenseType.size() >= 1 && data.licenseType.size() <= 120 &&
+        data.verified is bool &&
+        isOptString(data, 'attribution', 300) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidComplianceReport(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'projectId', 'category', 'severity', 'status', 'notes', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'ownerId', 'projectId', 'category', 'severity', 'status', 'notes', 'resolution', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.ownerId) &&
+        isValidId(data.projectId) &&
+        data.category in ['music', 'visual', 'voice_rights', 'source_ownership', 'content_report'] &&
+        data.severity in ['low', 'medium', 'high'] &&
+        data.status in ['open', 'reviewed', 'resolved'] &&
+        data.notes is string && data.notes.size() >= 1 && data.notes.size() <= 1000 &&
+        isOptString(data, 'resolution', 600) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidProcessingJob(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'projectId', 'jobType', 'status', 'stage', 'progress', 'attempts', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'ownerId', 'projectId', 'jobType', 'status', 'stage', 'progress', 'errorMessage', 'attempts', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.ownerId) &&
+        isValidId(data.projectId) &&
+        data.jobType in ['analyze', 'regenerate', 'render', 'voiceover'] &&
+        data.status in ['queued', 'running', 'completed', 'failed'] &&
+        data.stage is string && data.stage.size() >= 1 && data.stage.size() <= 120 &&
+        data.progress is number && data.progress >= 0 && data.progress <= 100 &&
+        isOptString(data, 'errorMessage', 500) &&
+        data.attempts is number && data.attempts >= 1 && data.attempts <= 50 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDownloadLog(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'projectId', 'projectTitle', 'assetFormat', 'fileName', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'ownerId', 'projectId', 'projectTitle', 'assetFormat', 'fileName', 'createdAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.ownerId) &&
+        isValidId(data.projectId) &&
+        data.projectTitle is string && data.projectTitle.size() >= 1 && data.projectTitle.size() <= 160 &&
+        data.assetFormat in ['mp4_tiktok', 'mp4_reels', 'mp4_shorts', 'mp4_facebook', 'mp4_landscape', 'mp4_square', 'srt', 'thumbnail'] &&
+        data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 200 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidPlanConfig(data) {
+      return data.keys().hasAll(['id', 'name', 'tagline', 'monthlyPrice', 'monthlyCredits', 'maxFileSizeMb', 'exportQuality', 'watermark', 'priorityProcessing', 'teamSeats', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'name', 'tagline', 'monthlyPrice', 'monthlyCredits', 'maxFileSizeMb', 'exportQuality', 'watermark', 'priorityProcessing', 'teamSeats', 'updatedAt']) &&
+        data.id in ['free', 'starter', 'pro', 'business'] &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 40 &&
+        data.tagline is string && data.tagline.size() >= 1 && data.tagline.size() <= 120 &&
+        data.monthlyPrice is number && data.monthlyPrice >= 0 && data.monthlyPrice <= 10000 &&
+        data.monthlyCredits is number && data.monthlyCredits >= 0 && data.monthlyCredits <= 100000 &&
+        data.maxFileSizeMb is number && data.maxFileSizeMb >= 10 && data.maxFileSizeMb <= 10240 &&
+        data.exportQuality is string && data.exportQuality.size() >= 1 && data.exportQuality.size() <= 40 &&
+        data.watermark is bool &&
+        data.priorityProcessing is bool &&
+        data.teamSeats is number && data.teamSeats >= 1 && data.teamSeats <= 1000 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidProviderConfig(data) {
+      return data.keys().hasAll(['id', 'category', 'providerName', 'modelLabel', 'enabled', 'envVarName', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'category', 'providerName', 'modelLabel', 'enabled', 'envVarName', 'updatedAt']) &&
+        isValidId(data.id) &&
+        data.category in ['video_analysis', 'transcription', 'scripting', 'voiceover', 'visuals', 'rendering', 'storage'] &&
+        data.providerName is string && data.providerName.size() >= 1 && data.providerName.size() <= 80 &&
+        data.modelLabel is string && data.modelLabel.size() >= 1 && data.modelLabel.size() <= 100 &&
+        data.enabled is bool &&
+        data.envVarName is string && data.envVarName.size() >= 1 && data.envVarName.size() <= 80 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll(['id', 'actorId', 'actorEmail', 'action', 'target', 'level', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'actorId', 'actorEmail', 'action', 'target', 'level', 'createdAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.actorId) &&
+        data.actorEmail is string && data.actorEmail.size() >= 3 && data.actorEmail.size() <= 254 &&
+        data.action is string && data.action.size() >= 1 && data.action.size() <= 120 &&
+        data.target is string && data.target.size() >= 1 && data.target.size() <= 160 &&
+        data.level in ['info', 'warning', 'error'] &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidPaymentRecord(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'plan', 'amountUsd', 'creditsGranted', 'status', 'reference', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'ownerId', 'plan', 'amountUsd', 'creditsGranted', 'status', 'reference', 'createdAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.ownerId) &&
+        data.plan in ['free', 'starter', 'pro', 'business'] &&
+        data.amountUsd is number && data.amountUsd >= 0 && data.amountUsd <= 100000 &&
+        data.creditsGranted is number && data.creditsGranted >= 0 && data.creditsGranted <= 100000 &&
+        data.status in ['paid', 'pending', 'refunded'] &&
+        data.reference is string && data.reference.size() >= 1 && data.reference.size() <= 120 &&
+        data.createdAt is timestamp;
+    }
+
+    // /users/{userId}
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        incoming().email == request.auth.token.email &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          (isBootstrappedAdmin() && incoming().role == 'admin') ||
+          (!isBootstrappedAdmin() && incoming().role == 'user' && incoming().plan == 'free' && incoming().credits == 20)
+        );
+
+      allow update: if isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            isOwner(userId) &&
+            incoming().role == existing().role &&
+            incoming().plan == existing().plan &&
+            incoming().email == existing().email &&
+            incoming().credits <= existing().credits &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'credits', 'storageUsedBytes', 'videosUploaded', 'videosGenerated', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // /admins/{adminUid}
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && (isOwner(adminUid) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isValidId(adminUid) && isBootstrappedAdmin() && isValidAdminRecord(incoming()) && incoming().uid == adminUid && incoming().grantedAt == request.time;
+      allow delete: if isValidId(adminUid) && isBootstrappedAdmin();
+    }
+
+    // /projects/{projectId}
+    match /projects/{projectId} {
+      allow get: if isValidId(projectId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+
+      allow create: if isValidId(projectId) &&
+        isVerifiedUser() &&
+        isValidProject(incoming()) &&
+        incoming().id == projectId &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(projectId) &&
+        isValidProject(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            isOwner(existing().ownerId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'status', 'rightsConfirmed', 'complianceStatus',
+              'style', 'aspectRatio', 'targetDuration', 'language',
+              'voiceGender', 'voiceAccent', 'voiceName', 'speakingSpeed',
+              'musicTrack', 'subtitleStyle', 'animationIntensity', 'transitionStyle',
+              'creativePrompt', 'brandPrimaryColor', 'brandAccentColor', 'brandLogoPath',
+              'sourceFileName', 'sourceFileSize', 'sourceDuration', 'sourceWidth', 'sourceHeight',
+              'sourceMimeType', 'sourceAssetId', 'thumbnailUrl', 'outputUrl', 'outputSrtUrl',
+              'outputFileSize', 'outputWidth', 'outputHeight', 'outputDuration',
+              'errorMessage', 'topic', 'summary', 'transcript', 'rewrittenScript',
+              'creativeConcept', 'socialTitle', 'socialCaption',
+              'hashtags', 'detectedObjects', 'copyrightFlags', 'storyboard',
+              'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidId(projectId) && (isOwner(existing().ownerId) || isAdmin());
+
+      // /projects/{projectId}/assets/{assetId} (Master Gate)
+      match /assets/{assetId} {
+        function parentProject() {
+          return get(/databases/$(database)/documents/projects/$(projectId)).data;
+        }
+
+        allow get: if isValidId(projectId) && isValidId(assetId) &&
+          (isOwner(parentProject().ownerId) || isAdmin());
+        allow list: if isVerifiedUser() &&
+          (existing().ownerId == request.auth.uid || isAdmin());
+
+        allow create: if isValidId(projectId) && isValidId(assetId) &&
+          isVerifiedUser() &&
+          isValidProjectAsset(incoming()) &&
+          incoming().id == assetId &&
+          incoming().projectId == projectId &&
+          incoming().ownerId == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/projects/$(projectId)) &&
+          parentProject().ownerId == request.auth.uid;
+
+        allow update: if isValidId(projectId) && isValidId(assetId) &&
+          isValidProjectAsset(incoming()) &&
+          incoming().id == existing().id &&
+          incoming().projectId == existing().projectId &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          (
+            isAdmin() ||
+            (
+              isOwner(parentProject().ownerId) &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['label', 'source', 'licenseType', 'verified', 'attribution'])
+            )
+          );
+
+        allow delete: if isValidId(projectId) && isValidId(assetId) &&
+          (isOwner(parentProject().ownerId) || isAdmin());
+      }
+    }
+
+    // /complianceReports/{reportId}
+    match /complianceReports/{reportId} {
+      allow get: if isValidId(reportId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+
+      allow create: if isValidId(reportId) &&
+        isVerifiedUser() &&
+        isValidComplianceReport(incoming()) &&
+        incoming().id == reportId &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/projects/$(incoming().projectId)) &&
+        get(/databases/$(database)/documents/projects/$(incoming().projectId)).data.ownerId == request.auth.uid;
+
+      allow update: if isValidId(reportId) &&
+        isValidComplianceReport(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().projectId == existing().projectId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            isOwner(existing().ownerId) &&
+            existing().status != 'resolved' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['notes', 'severity', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isValidId(reportId) && isAdmin();
+    }
+
+    // /processingJobs/{jobId}
+    match /processingJobs/{jobId} {
+      allow get: if isValidId(jobId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+
+      allow create: if isValidId(jobId) &&
+        isVerifiedUser() &&
+        isValidProcessingJob(incoming()) &&
+        incoming().id == jobId &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/projects/$(incoming().projectId)) &&
+        get(/databases/$(database)/documents/projects/$(incoming().projectId)).data.ownerId == request.auth.uid;
+
+      allow update: if isValidId(jobId) &&
+        isValidProcessingJob(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().projectId == existing().projectId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            isOwner(existing().ownerId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'stage', 'progress', 'errorMessage', 'attempts', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isValidId(jobId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    // /downloadLogs/{logId}
+    match /downloadLogs/{logId} {
+      allow get: if isValidId(logId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+
+      allow create: if isValidId(logId) &&
+        isVerifiedUser() &&
+        isValidDownloadLog(incoming()) &&
+        incoming().id == logId &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time;
+
+      allow update, delete: if isValidId(logId) && isAdmin();
+    }
+
+    // /planConfigs/{planId}
+    match /planConfigs/{planId} {
+      allow get: if isValidId(planId) && isSignedIn();
+      allow list: if isSignedIn();
+      allow create, update: if isValidId(planId) && isAdmin() && isValidPlanConfig(incoming()) && incoming().id == planId && incoming().updatedAt == request.time;
+      allow delete: if isValidId(planId) && isAdmin();
+    }
+
+    // /providerConfigs/{providerId}
+    match /providerConfigs/{providerId} {
+      allow get: if isValidId(providerId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(providerId) && isAdmin() && isValidProviderConfig(incoming()) && incoming().id == providerId && incoming().updatedAt == request.time;
+      allow delete: if isValidId(providerId) && isAdmin();
+    }
+
+    // /auditLogs/{logId}
+    match /auditLogs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(logId) &&
+        isVerifiedUser() &&
+        isValidAuditLog(incoming()) &&
+        incoming().id == logId &&
+        incoming().actorId == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // /payments/{paymentId}
+    match /payments/{paymentId} {
+      allow get: if isValidId(paymentId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(paymentId) && isAdmin() && isValidPaymentRecord(incoming()) && incoming().id == paymentId && incoming().createdAt == request.time;
+      allow update: if isValidId(paymentId) && isAdmin() && isValidPaymentRecord(incoming()) && incoming().id == existing().id && incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(paymentId) && isAdmin();
+    }
+  }
+}
