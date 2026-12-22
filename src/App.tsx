@@ -252,7 +252,7 @@ function StudioShell() {
           <div className="text-xs text-slate-600">
             <p className="font-semibold text-slate-900 truncate">{profile.displayName}</p>
             <p className="text-slate-500 capitalize">
-              {profile.plan} · <span className="font-mono tabular-nums">{profile.credits}</span> credits
+              {profile.plan} · <span className="font-mono tabular-nums">{profile.credits.toLocaleString()}</span> credits
             </p>
           </div>
           <button

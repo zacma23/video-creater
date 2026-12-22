@@ -27,7 +27,7 @@ export function PlansCreditsView({ profile, plans, payments }: PlansCreditsViewP
           <div className="h-8 w-px bg-slate-200" />
           <div>
             <p className="text-xs text-slate-500">Remaining credits</p>
-            <p className="font-display text-lg font-bold text-blue-800 tabular-nums">{profile.credits}</p>
+            <p className="font-display text-lg font-bold text-blue-800 tabular-nums">{profile.credits.toLocaleString()}</p>
           </div>
         </div>
       </div>
@@ -59,7 +59,7 @@ export function PlansCreditsView({ profile, plans, payments }: PlansCreditsViewP
                 <ul className="space-y-2.5 text-sm text-slate-700 border-t border-slate-100 pt-4">
                   <li className="flex items-center gap-2">
                     <Check className="w-4 h-4 text-blue-800 shrink-0" />
-                    <span className="tabular-nums">{plan.monthlyCredits} credits / month</span>
+                    <span className="tabular-nums">{plan.monthlyCredits.toLocaleString()} credits / month</span>
                   </li>
                   <li className="flex items-center gap-2">
                     <Check className="w-4 h-4 text-blue-800 shrink-0" />

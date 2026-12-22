@@ -86,7 +86,7 @@ export function DashboardOverview({
           { label: 'Processing', value: String(processingCount) },
           { label: 'Completed', value: String(completedCount) },
           { label: 'Failed', value: String(failedCount), accent: failedCount > 0 ? 'text-red-700' : 'text-slate-900' },
-          { label: 'AI Credits', value: String(profile.credits), accent: 'text-blue-800' },
+          { label: 'AI Credits', value: profile.credits.toLocaleString(), accent: 'text-blue-800' },
         ].map((kpi) => (
           <div key={kpi.label} className="p-4 sm:p-5">
             <p className="text-xs font-medium text-slate-500">{kpi.label}</p>

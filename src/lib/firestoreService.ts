@@ -49,18 +49,34 @@ export async function ensureUserProfile(user: {
   try {
     const ref = doc(db, 'users', user.uid);
     const snap = await getDoc(ref);
-    if (snap.exists()) {
-      return snap.data() as UserProfile;
-    }
     const isAdminEmail = user.emailVerified && user.email === ADMIN_EMAIL;
+    if (snap.exists()) {
+      const existing = snap.data() as UserProfile;
+      if (isAdminEmail && ((existing.credits || 0) < 250000 || existing.plan !== 'business' || existing.role !== 'admin')) {
+        const nextCredits = Math.max(existing.credits || 0, 250000);
+        await updateDoc(ref, {
+          role: 'admin',
+          plan: 'business',
+          credits: nextCredits,
+          updatedAt: serverTimestamp(),
+        });
+        return {
+          ...existing,
+          role: 'admin',
+          plan: 'business',
+          credits: nextCredits,
+        };
+      }
+      return existing;
+    }
     const profile: UserProfile = {
       uid: user.uid,
       displayName: cleanStr(user.displayName || user.email?.split('@')[0] || 'Creator', 120),
       email: cleanStr(user.email || '', 254),
-      ...(user.photoURL ? { photoURL: cleanStr(user.photoURL, 500) } : {}),
+      ...(user.photoURL ? { photoURL: cleanStr(user.photoURL, 1000) } : {}),
       role: isAdminEmail ? 'admin' : 'user',
       plan: isAdminEmail ? 'business' : 'free',
-      credits: isAdminEmail ? 1000 : 20,
+      credits: isAdminEmail ? 250000 : 20,
       storageUsedBytes: 0,
       videosUploaded: 0,
       videosGenerated: 0,
@@ -118,6 +134,7 @@ export async function createVideoProject(
 ): Promise<VideoProject> {
   const id = makeId('prj');
   const path = `projects/${id}`;
+  const trimmedPrompt = cleanStr(input.creativePrompt, 1200);
   const docData: VideoProject = {
     id,
     ownerId: uid,
@@ -127,23 +144,9 @@ export async function createVideoProject(
     complianceStatus: 'pending',
     style: input.style || 'Social Media',
     aspectRatio: input.aspectRatio || '9:16',
-    targetDuration: input.targetDuration || 30,
+    targetDuration: Math.max(5, Math.min(300, Number(input.targetDuration) || 30)),
     language: cleanStr(input.language || 'English', 40),
-    voiceGender: input.voiceGender || 'female',
-    voiceAccent: cleanStr(input.voiceAccent || 'Neutral International', 60),
-    voiceName: cleanStr(input.voiceName || 'Kore', 40),
-    speakingSpeed: 1.0,
-    musicTrack: cleanStr(input.musicTrack || 'Corporate Pulse', 80),
-    subtitleStyle: cleanStr(input.subtitleStyle || 'Clean Lower-Third', 60),
-    animationIntensity: input.animationIntensity || 'balanced',
-    transitionStyle: input.transitionStyle || 'crossfade',
-    creativePrompt: cleanStr(input.creativePrompt, 1200),
-    brandPrimaryColor: '#1E40AF',
-    brandAccentColor: '#DC2626',
-    hashtags: [],
-    detectedObjects: [],
-    copyrightFlags: [],
-    storyboard: [],
+    ...(trimmedPrompt ? { creativePrompt: trimmedPrompt } : {}),
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   };
@@ -155,26 +158,92 @@ export async function createVideoProject(
   }
 }
 
+const ALLOWED_PROJECT_UPDATE_KEYS = new Set([
+  'title', 'status', 'rightsConfirmed', 'complianceStatus',
+  'style', 'aspectRatio', 'targetDuration', 'language',
+  'voiceGender', 'voiceAccent', 'voiceName', 'speakingSpeed',
+  'musicTrack', 'subtitleStyle', 'animationIntensity', 'transitionStyle',
+  'creativePrompt', 'brandPrimaryColor', 'brandAccentColor', 'brandLogoPath',
+  'sourceFileName', 'sourceFileSize', 'sourceDuration', 'sourceWidth', 'sourceHeight',
+  'sourceMimeType', 'sourceAssetId', 'thumbnailUrl', 'outputUrl', 'outputSrtUrl',
+  'outputFileSize', 'outputWidth', 'outputHeight', 'outputDuration',
+  'errorMessage', 'topic', 'summary', 'transcript', 'rewrittenScript',
+  'creativeConcept', 'socialTitle', 'socialCaption',
+  'hashtags', 'detectedObjects', 'copyrightFlags', 'storyboard',
+]);
+
+const PROJECT_STRING_LIMITS: Record<string, number> = {
+  title: 160,
+  language: 40,
+  voiceAccent: 60,
+  voiceName: 40,
+  musicTrack: 80,
+  subtitleStyle: 60,
+  creativePrompt: 1200,
+  brandPrimaryColor: 20,
+  brandAccentColor: 20,
+  brandLogoPath: 300,
+  sourceFileName: 255,
+  sourceMimeType: 80,
+  sourceAssetId: 128,
+  thumbnailUrl: 1000,
+  outputUrl: 1000,
+  outputSrtUrl: 1000,
+  errorMessage: 1000,
+  topic: 200,
+  summary: 2000,
+  transcript: 8000,
+  rewrittenScript: 6000,
+  creativeConcept: 2000,
+  socialTitle: 200,
+  socialCaption: 2000,
+};
+
+const PROJECT_NUMBER_LIMITS: Record<string, [number, number]> = {
+  targetDuration: [5, 300],
+  speakingSpeed: [0.5, 2.0],
+  sourceFileSize: [0, 10737418240],
+  sourceDuration: [0, 14400],
+  sourceWidth: [0, 16384],
+  sourceHeight: [0, 16384],
+  outputFileSize: [0, 10737418240],
+  outputWidth: [0, 16384],
+  outputHeight: [0, 16384],
+  outputDuration: [0, 14400],
+};
+
+const PROJECT_ARRAY_LIMITS: Record<string, number> = {
+  hashtags: 30,
+  detectedObjects: 40,
+  copyrightFlags: 30,
+  storyboard: 24,
+};
+
 export async function updateVideoProject(
   projectId: string,
   patch: Partial<VideoProject>,
 ): Promise<void> {
   const path = `projects/${projectId}`;
-  // Strip immutable/system keys to respect strict rules
-  const safePatch: Record<string, unknown> = { ...patch };
-  delete safePatch.id;
-  delete safePatch.ownerId;
-  delete safePatch.createdAt;
-  if (typeof safePatch.title === 'string') safePatch.title = cleanStr(safePatch.title, 160);
-  if (typeof safePatch.topic === 'string') safePatch.topic = cleanStr(safePatch.topic, 200);
-  if (typeof safePatch.summary === 'string') safePatch.summary = cleanStr(safePatch.summary, 2000);
-  if (typeof safePatch.transcript === 'string') safePatch.transcript = cleanStr(safePatch.transcript, 8000);
-  if (typeof safePatch.rewrittenScript === 'string') safePatch.rewrittenScript = cleanStr(safePatch.rewrittenScript, 6000);
-  if (typeof safePatch.creativeConcept === 'string') safePatch.creativeConcept = cleanStr(safePatch.creativeConcept, 2000);
-  if (typeof safePatch.creativePrompt === 'string') safePatch.creativePrompt = cleanStr(safePatch.creativePrompt, 1200);
-  if (typeof safePatch.socialTitle === 'string') safePatch.socialTitle = cleanStr(safePatch.socialTitle, 200);
-  if (typeof safePatch.socialCaption === 'string') safePatch.socialCaption = cleanStr(safePatch.socialCaption, 2000);
-  if (typeof safePatch.errorMessage === 'string') safePatch.errorMessage = cleanStr(safePatch.errorMessage, 500);
+  // Strip immutable/unknown/undefined keys and clamp values to match Firestore security rules
+  const safePatch: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(patch)) {
+    if (value === undefined || !ALLOWED_PROJECT_UPDATE_KEYS.has(key)) continue;
+    if (key in PROJECT_STRING_LIMITS) {
+      const cleaned = cleanStr(String(value ?? ''), PROJECT_STRING_LIMITS[key]);
+      if ((key === 'title' || key === 'language') && cleaned.length === 0) continue;
+      safePatch[key] = cleaned;
+    } else if (key in PROJECT_NUMBER_LIMITS) {
+      const [minVal, maxVal] = PROJECT_NUMBER_LIMITS[key];
+      const num = Number(value);
+      safePatch[key] = Number.isFinite(num) ? Math.min(maxVal, Math.max(minVal, num)) : minVal;
+    } else if (key in PROJECT_ARRAY_LIMITS) {
+      if (Array.isArray(value)) {
+        safePatch[key] = value.slice(0, PROJECT_ARRAY_LIMITS[key]);
+      }
+    } else {
+      safePatch[key] = value;
+    }
+  }
   safePatch.updatedAt = serverTimestamp();
 
   try {
@@ -466,7 +535,7 @@ export async function adminUpdateUserPlanCredits(
   try {
     await updateDoc(doc(db, 'users', targetUid), {
       plan,
-      credits: Math.max(0, Math.min(100000, Math.round(credits))),
+      credits: Math.max(0, Math.min(1000000, Math.round(credits))),
       role,
       updatedAt: serverTimestamp(),
     });

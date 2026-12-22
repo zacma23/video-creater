@@ -269,7 +269,7 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
                       <ul className="space-y-2.5 text-sm text-slate-700 border-t border-slate-100 pt-5">
                         <li className="flex items-center gap-2">
                           <Check className="w-4 h-4 text-blue-800 shrink-0" />
-                          <span className="tabular-nums">{plan.monthlyCredits} AI credits</span>
+                          <span className="tabular-nums">{plan.monthlyCredits.toLocaleString()} AI credits</span>
                         </li>
                         <li className="flex items-center gap-2">
                           <Check className="w-4 h-4 text-blue-800 shrink-0" />

@@ -76,6 +76,7 @@ export function UploadWorkspace({ profile, onProjectReady, onProfileRefresh }: U
     setFile(selected);
     setPreviewUrl(objUrl);
     setDetected(null);
+    setLastCreatedProject(null);
     if (!title) {
       setTitle(selected.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').slice(0, 80));
     }
@@ -86,6 +87,7 @@ export function UploadWorkspace({ profile, onProjectReady, onProfileRefresh }: U
     setFile(null);
     setPreviewUrl(null);
     setDetected(null);
+    setLastCreatedProject(null);
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
@@ -250,9 +252,9 @@ export function UploadWorkspace({ profile, onProjectReady, onProfileRefresh }: U
       {error && (
         <div className="p-4 rounded-xl bg-red-50 border border-red-200 flex items-start gap-3 text-sm text-red-800">
           <ShieldAlert className="w-4 h-4 mt-0.5 shrink-0" />
-          <div className="flex-1">
+          <div className="flex-1 min-w-0">
             <p className="font-semibold">Action could not complete</p>
-            <p className="mt-0.5">{error}</p>
+            <p className="mt-0.5 break-words">{error}</p>
           </div>
           {!busy && file && (
             <button

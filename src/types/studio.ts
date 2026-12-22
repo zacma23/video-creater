@@ -273,7 +273,7 @@ export const DEFAULT_PLANS: PlanConfig[] = [
     name: 'Business',
     tagline: 'For agencies and enterprise teams',
     monthlyPrice: 199,
-    monthlyCredits: 1200,
+    monthlyCredits: 250000,
     maxFileSizeMb: 250,
     exportQuality: '1080p Full HD',
     watermark: false,

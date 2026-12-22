@@ -47,7 +47,7 @@ service cloud.firestore {
       return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
     }
 
-    function isOptNumber(data, key, minVal, maxVal) {
+    function isOptNum(data, key, minVal, maxVal) {
       return !(key in data) || (data[key] is number && data[key] >= minVal && data[key] <= maxVal);
     }
 
@@ -66,7 +66,7 @@ service cloud.firestore {
         isValidId(data.uid) &&
         data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
         data.email is string && data.email.size() >= 3 && data.email.size() <= 254 &&
-        isOptString(data, 'photoURL', 500) &&
+        isOptString(data, 'photoURL', 1000) &&
         data.role in ['user', 'admin'] &&
         data.plan in ['free', 'starter', 'pro', 'business'] &&
         data.credits is number && data.credits >= 0 && data.credits <= 1000000 &&
@@ -111,46 +111,42 @@ service cloud.firestore {
         data.aspectRatio in ['9:16', '16:9', '1:1'] &&
         data.targetDuration is number && data.targetDuration >= 5 && data.targetDuration <= 300 &&
         data.language is string && data.language.size() >= 1 && data.language.size() <= 40 &&
-        (!('voiceGender' in data) || data.voiceGender in ['female', 'male']) &&
-        isOptString(data, 'voiceAccent', 60) &&
-        isOptString(data, 'voiceName', 40) &&
-        isOptNumber(data, 'speakingSpeed', 0.5, 2.0) &&
-        isOptString(data, 'musicTrack', 80) &&
-        isOptString(data, 'subtitleStyle', 60) &&
-        (!('animationIntensity' in data) || data.animationIntensity in ['subtle', 'balanced', 'dynamic']) &&
-        (!('transitionStyle' in data) || data.transitionStyle in ['crossfade', 'cut', 'slide', 'zoom']) &&
-        isOptString(data, 'creativePrompt', 1200) &&
-        isOptString(data, 'brandPrimaryColor', 20) &&
-        isOptString(data, 'brandAccentColor', 20) &&
-        isOptString(data, 'brandLogoPath', 300) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
         isOptString(data, 'sourceFileName', 255) &&
-        isOptNumber(data, 'sourceFileSize', 0, 10737418240) &&
-        isOptNumber(data, 'sourceDuration', 0, 14400) &&
-        isOptNumber(data, 'sourceWidth', 0, 16384) &&
-        isOptNumber(data, 'sourceHeight', 0, 16384) &&
         isOptString(data, 'sourceMimeType', 80) &&
-        isOptString(data, 'sourceAssetId', 128) &&
-        isOptString(data, 'thumbnailUrl', 600) &&
-        isOptString(data, 'outputUrl', 600) &&
-        isOptString(data, 'outputSrtUrl', 600) &&
-        isOptNumber(data, 'outputFileSize', 0, 10737418240) &&
-        isOptNumber(data, 'outputWidth', 0, 16384) &&
-        isOptNumber(data, 'outputHeight', 0, 16384) &&
-        isOptNumber(data, 'outputDuration', 0, 14400) &&
-        isOptString(data, 'errorMessage', 500) &&
-        isOptString(data, 'topic', 200) &&
-        isOptString(data, 'summary', 2000) &&
-        isOptString(data, 'transcript', 8000) &&
-        isOptString(data, 'rewrittenScript', 6000) &&
-        isOptString(data, 'creativeConcept', 2000) &&
-        isOptString(data, 'socialTitle', 200) &&
-        isOptString(data, 'socialCaption', 2000) &&
+        isOptString(data, 'thumbnailUrl', 1000) &&
+        isOptString(data, 'outputUrl', 1000) &&
+        isOptString(data, 'outputSrtUrl', 1000) &&
+        isOptString(data, 'errorMessage', 1000) &&
+        isOptNum(data, 'sourceFileSize', 0, 10737418240) &&
+        isOptNum(data, 'outputFileSize', 0, 10737418240) &&
+        isOptNum(data, 'sourceDuration', 0, 14400) &&
+        isOptNum(data, 'outputDuration', 0, 14400) &&
         isOptList(data, 'hashtags', 30) &&
         isOptList(data, 'detectedObjects', 40) &&
         isOptList(data, 'copyrightFlags', 30) &&
-        isOptList(data, 'storyboard', 24) &&
-        data.createdAt is timestamp &&
-        data.updatedAt is timestamp;
+        isOptList(data, 'storyboard', 24);
+    }
+
+    function isValidProjectPatch(data, changed) {
+      return isValidProject(data) &&
+        (!changed.hasAny(['voiceGender']) || data.voiceGender in ['female', 'male']) &&
+        (!changed.hasAny(['animationIntensity']) || data.animationIntensity in ['subtle', 'balanced', 'dynamic']) &&
+        (!changed.hasAny(['transitionStyle']) || data.transitionStyle in ['crossfade', 'cut', 'slide', 'zoom']) &&
+        (!changed.hasAny(['speakingSpeed']) || (data.speakingSpeed is number && data.speakingSpeed >= 0.5 && data.speakingSpeed <= 2.0)) &&
+        (!changed.hasAny(['sourceWidth']) || (data.sourceWidth is number && data.sourceWidth >= 0 && data.sourceWidth <= 16384)) &&
+        (!changed.hasAny(['sourceHeight']) || (data.sourceHeight is number && data.sourceHeight >= 0 && data.sourceHeight <= 16384)) &&
+        (!changed.hasAny(['outputWidth']) || (data.outputWidth is number && data.outputWidth >= 0 && data.outputWidth <= 16384)) &&
+        (!changed.hasAny(['outputHeight']) || (data.outputHeight is number && data.outputHeight >= 0 && data.outputHeight <= 16384)) &&
+        (!changed.hasAny(['creativePrompt']) || (data.creativePrompt is string && data.creativePrompt.size() <= 1200)) &&
+        (!changed.hasAny(['topic']) || (data.topic is string && data.topic.size() <= 200)) &&
+        (!changed.hasAny(['summary']) || (data.summary is string && data.summary.size() <= 2000)) &&
+        (!changed.hasAny(['transcript']) || (data.transcript is string && data.transcript.size() <= 8000)) &&
+        (!changed.hasAny(['rewrittenScript']) || (data.rewrittenScript is string && data.rewrittenScript.size() <= 6000)) &&
+        (!changed.hasAny(['creativeConcept']) || (data.creativeConcept is string && data.creativeConcept.size() <= 2000)) &&
+        (!changed.hasAny(['socialTitle']) || (data.socialTitle is string && data.socialTitle.size() <= 200)) &&
+        (!changed.hasAny(['socialCaption']) || (data.socialCaption is string && data.socialCaption.size() <= 2000));
     }
 
     function isValidProjectAsset(data) {
@@ -218,7 +214,7 @@ service cloud.firestore {
         data.name is string && data.name.size() >= 1 && data.name.size() <= 40 &&
         data.tagline is string && data.tagline.size() >= 1 && data.tagline.size() <= 120 &&
         data.monthlyPrice is number && data.monthlyPrice >= 0 && data.monthlyPrice <= 10000 &&
-        data.monthlyCredits is number && data.monthlyCredits >= 0 && data.monthlyCredits <= 100000 &&
+        data.monthlyCredits is number && data.monthlyCredits >= 0 && data.monthlyCredits <= 1000000 &&
         data.maxFileSizeMb is number && data.maxFileSizeMb >= 10 && data.maxFileSizeMb <= 10240 &&
         data.exportQuality is string && data.exportQuality.size() >= 1 && data.exportQuality.size() <= 40 &&
         data.watermark is bool &&
@@ -258,7 +254,7 @@ service cloud.firestore {
         isValidId(data.ownerId) &&
         data.plan in ['free', 'starter', 'pro', 'business'] &&
         data.amountUsd is number && data.amountUsd >= 0 && data.amountUsd <= 100000 &&
-        data.creditsGranted is number && data.creditsGranted >= 0 && data.creditsGranted <= 100000 &&
+        data.creditsGranted is number && data.creditsGranted >= 0 && data.creditsGranted <= 1000000 &&
         data.status in ['paid', 'pending', 'refunded'] &&
         data.reference is string && data.reference.size() >= 1 && data.reference.size() <= 120 &&
         data.createdAt is timestamp;
@@ -323,11 +319,6 @@ service cloud.firestore {
         incoming().updatedAt == request.time;
 
       allow update: if isValidId(projectId) &&
-        isValidProject(incoming()) &&
-        incoming().id == existing().id &&
-        incoming().ownerId == existing().ownerId &&
-        incoming().createdAt == existing().createdAt &&
-        incoming().updatedAt == request.time &&
         (
           isAdmin() ||
           (
@@ -347,7 +338,12 @@ service cloud.firestore {
               'updatedAt'
             ])
           )
-        );
+        ) &&
+        isValidProjectPatch(incoming(), incoming().diff(existing()).affectedKeys()) &&
+        incoming().id == existing().id &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
 
       allow delete: if isValidId(projectId) && (isOwner(existing().ownerId) || isAdmin());
 

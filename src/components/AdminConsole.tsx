@@ -353,7 +353,7 @@ export function AdminConsole({ adminProfile, plans, onPlansUpdated }: AdminConso
                             <option value="business">Business</option>
                           </select>
                         </td>
-                        <td className="px-5 py-3.5 text-right font-mono tabular-nums">{u.credits}</td>
+                        <td className="px-5 py-3.5 text-right font-mono tabular-nums">{u.credits.toLocaleString()}</td>
                         <td className="px-5 py-3.5 text-right font-mono text-xs text-slate-600 tabular-nums">
                           {formatBytes(u.storageUsedBytes)}
                         </td>
